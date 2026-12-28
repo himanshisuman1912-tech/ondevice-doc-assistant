@@ -1,5 +1,8 @@
-"""Local question answering over one PDF, with page numbers."""
-import hashlib, math, re
+"""Local, evidence-grounded question answering over one PDF."""
+import hashlib
+import json
+import math
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -7,26 +10,32 @@ import numpy as np
 import ollama
 from pypdf import PdfReader
 
-LLM = "qwen2.5:1.5b"          # about 1.5 billion parameters, runs locally
-EMBED = "nomic-embed-text"    # local embedding model, used only by "hybrid"
+LLM = "qwen2.5:1.5b"
+EMBED = "nomic-embed-text"
 CHUNK_WORDS, OVERLAP, TOP_K = 180, 40, 4
 REFUSAL = "Not found in the document."
 
-SYSTEM = f"""You answer questions using ONLY the passages given.
-Rules:
-- If the passages do not contain the answer, reply exactly: {REFUSAL}
-- Never use outside knowledge and never guess.
-- Keep the answer short and end with the page, like (page 12)."""
+SYSTEM = """You are an extractive document question-answering system.
+Use ONLY the supplied passages. Do not use outside knowledge.
+Find ONE sentence or short continuous excerpt that directly answers the question.
+Copy the evidence EXACTLY, word for word, from a supplied passage.
+Do not calculate, infer, combine facts, or substitute a related number.
+If no exact supporting excerpt is present, return exactly:
+{"answer":"Not found in the document.","evidence":"","page":null}
+Otherwise return ONLY valid JSON with keys:
+- answer: the exact copied evidence, without rewriting it
+- evidence: the same exact copied text
+- page: the integer page number shown immediately before that passage.
+A percentage describing exam weightage is NOT attendance. A grade definition is NOT an attendance threshold.
+Never select a number merely because it appears in the passages."""
 
 
 def load_chunks(pdf_path):
-    """Split each page into overlapping word chunks and remember the page."""
     chunks = []
     for number, page in enumerate(PdfReader(pdf_path).pages, start=1):
         words = (page.extract_text() or "").split()
         for start in range(0, len(words), CHUNK_WORDS - OVERLAP):
-            chunks.append({"page": number,
-                           "text": " ".join(words[start:start + CHUNK_WORDS])})
+            chunks.append({"page": number, "text": " ".join(words[start:start + CHUNK_WORDS])})
             if start + CHUNK_WORDS >= len(words):
                 break
     if not chunks:
@@ -38,19 +47,23 @@ def tokens(text):
     return re.findall(r"[a-z0-9]+", text.lower())
 
 
+def normalize(text):
+    return " ".join(text.split())
+
+
 def embed(texts):
     vectors = []
     for i in range(0, len(texts), 32):
         vectors += ollama.embed(model=EMBED, input=texts[i:i + 32])["embeddings"]
     v = np.array(vectors, dtype=np.float32)
-    return v / np.linalg.norm(v, axis=1, keepdims=True)
+    norms = np.linalg.norm(v, axis=1, keepdims=True)
+    return v / np.maximum(norms, 1e-12)
 
 
 class Assistant:
     def __init__(self, pdf_path, method="hybrid"):
         self.method = method
         self.chunks = load_chunks(pdf_path)
-        # Word counts for BM25 keyword search
         self.counts = [Counter(tokens(c["text"])) for c in self.chunks]
         self.avg_len = sum(sum(c.values()) for c in self.counts) / len(self.counts)
         self.doc_freq = Counter(w for c in self.counts for w in c)
@@ -66,7 +79,6 @@ class Assistant:
                 np.save(cache, self.vectors)
 
     def bm25(self, question, k1=1.5, b=0.75):
-        """Higher score = more (and rarer) question words in the chunk."""
         n, scores = len(self.chunks), []
         for count in self.counts:
             length, score = sum(count.values()), 0.0
@@ -80,10 +92,10 @@ class Assistant:
         return scores
 
     def retrieve(self, question):
-        keyword = np.argsort(self.bm25(question))[::-1]
+        keyword_scores = self.bm25(question)
+        keyword = np.argsort(keyword_scores)[::-1]
         if self.method == "bm25":
             return [self.chunks[i] for i in keyword[:TOP_K]]
-        # Hybrid: merge keyword rank and meaning rank (reciprocal rank fusion)
         meaning = np.argsort(self.vectors @ embed(["search_query: " + question])[0])[::-1]
         fused = Counter()
         for ranking in (keyword, meaning):
@@ -96,8 +108,45 @@ class Assistant:
         context = "\n\n".join(f"[page {p['page']}] {p['text']}" for p in passages)
         reply = ollama.chat(
             model=LLM,
-            messages=[{"role": "system", "content": SYSTEM},
-                      {"role": "user", "content": f"Passages:\n{context}\n\nQuestion: {question}"}],
+            messages=[
+                {"role": "system", "content": SYSTEM},
+                {"role": "user", "content": f"PASSAGES:\n{context}\n\nQUESTION: {question}"},
+            ],
             options={"temperature": 0, "num_ctx": 4096},
         )
-        return reply["message"]["content"].strip(), passages
+        raw = reply["message"]["content"].strip()
+        # Small local models may wrap otherwise-valid JSON in Markdown fences.
+        raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.IGNORECASE).strip()
+        try:
+            data = json.loads(raw)
+        except (json.JSONDecodeError, TypeError):
+            data = None
+
+        # Some small-model responses are plain text instead of the requested JSON.
+        # Accept them only when the exact answer appears on exactly one retrieved page.
+        if not isinstance(data, dict):
+            plain_answer = normalize(raw).strip().strip('"').strip("'")
+            if plain_answer and plain_answer != REFUSAL:
+                matching_pages = {
+                    p["page"] for p in passages
+                    if plain_answer.casefold() in normalize(p["text"]).casefold()
+                }
+                if len(matching_pages) == 1:
+                    page_number = next(iter(matching_pages))
+                    return f"{plain_answer} (page {page_number})", passages
+            return REFUSAL, passages
+
+        answer = normalize(str(data.get("answer", "")))
+        evidence = normalize(str(data.get("evidence", "")))
+        page = data.get("page")
+        # Require an actual page number and verbatim supporting evidence from that page.
+        if not isinstance(page, int) or isinstance(page, bool):
+            return REFUSAL, passages
+        matched = next((p for p in passages
+                        if p["page"] == page and evidence
+                        and evidence in normalize(p["text"])), None)
+        # The concise answer may be a verbatim part of the longer evidence excerpt.
+        if (answer == REFUSAL or not answer or not matched
+                or answer not in evidence):
+            return REFUSAL, passages
+        return f"{answer} (page {page})", passages
