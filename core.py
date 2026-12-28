@@ -115,6 +115,8 @@ class Assistant:
             options={"temperature": 0, "num_ctx": 4096},
         )
         raw = reply["message"]["content"].strip()
+        # Small local models may wrap otherwise-valid JSON in Markdown fences.
+        raw = re.sub(r"^```(?:json)?\\s*|\\s*```$", "", raw, flags=re.IGNORECASE).strip()
         try:
             data = json.loads(raw)
         except (json.JSONDecodeError, TypeError):
@@ -126,10 +128,14 @@ class Assistant:
         answer = normalize(str(data.get("answer", "")))
         evidence = normalize(str(data.get("evidence", "")))
         page = data.get("page")
-        # Accept only verbatim evidence found in one retrieved chunk, on the claimed page.
+        # Require an actual page number and verbatim supporting evidence from that page.
+        if not isinstance(page, int) or isinstance(page, bool):
+            return REFUSAL, passages
         matched = next((p for p in passages
                         if p["page"] == page and evidence
                         and evidence in normalize(p["text"])), None)
-        if answer == REFUSAL or not matched or answer != evidence:
+        # The concise answer may be a verbatim part of the longer evidence excerpt.
+        if (answer == REFUSAL or not answer or not matched
+                or answer not in evidence):
             return REFUSAL, passages
         return f"{answer} (page {page})", passages
