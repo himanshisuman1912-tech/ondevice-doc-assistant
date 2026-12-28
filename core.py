@@ -120,6 +120,9 @@ class Assistant:
         except (json.JSONDecodeError, TypeError):
             return REFUSAL, passages
 
+        if not isinstance(data, dict):
+            return REFUSAL, passages
+
         answer = normalize(str(data.get("answer", "")))
         evidence = normalize(str(data.get("evidence", "")))
         page = data.get("page")
