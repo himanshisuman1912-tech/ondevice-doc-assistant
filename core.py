@@ -116,7 +116,7 @@ class Assistant:
         )
         raw = reply["message"]["content"].strip()
         # Small local models may wrap otherwise-valid JSON in Markdown fences.
-        raw = re.sub(r"^```(?:json)?\\s*|\\s*```$", "", raw, flags=re.IGNORECASE).strip()
+        raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.IGNORECASE).strip()
         try:
             data = json.loads(raw)
         except (json.JSONDecodeError, TypeError):
