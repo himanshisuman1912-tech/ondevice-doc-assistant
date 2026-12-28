@@ -120,9 +120,20 @@ class Assistant:
         try:
             data = json.loads(raw)
         except (json.JSONDecodeError, TypeError):
-            return REFUSAL, passages
+            data = None
 
+        # Some small-model responses are plain text instead of the requested JSON.
+        # Accept them only when the exact answer appears on exactly one retrieved page.
         if not isinstance(data, dict):
+            plain_answer = normalize(raw).strip().strip('"').strip("'")
+            if plain_answer and plain_answer != REFUSAL:
+                matching_pages = {
+                    p["page"] for p in passages
+                    if plain_answer.casefold() in normalize(p["text"]).casefold()
+                }
+                if len(matching_pages) == 1:
+                    page_number = next(iter(matching_pages))
+                    return f"{plain_answer} (page {page_number})", passages
             return REFUSAL, passages
 
         answer = normalize(str(data.get("answer", "")))
