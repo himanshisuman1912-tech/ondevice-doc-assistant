@@ -1,0 +1,26 @@
+id,type,question,keywords
+1,easy,What is the total number of credits in the programme?,163
+2,easy,How many credits do Basic Science courses carry?,23
+3,easy,How many credits do Engineering Science courses carry?,22
+4,easy,How many credits do Professional Elective courses carry?,18
+5,easy,How many credits do Open Elective courses carry?,15
+6,easy,What is the duration of the induction program?,three
+7,easy,Which marks range gets the grade AA or A+?,91;100
+8,easy,What is the weightage of internal assessment for theory courses?,40
+9,easy,How many credits does the Applied AI course carry?,4.5
+10,easy,How many credits does Project II carry?,7
+11,hard,What are the internal assessment and end semester weightages for practical courses?,60;40
+12,hard,What must a student score to pass a theory course?,40;both
+13,hard,Compare the total credits of Semester I and Semester II.,18.5;23.5
+14,hard,Compare the total credits of Semester III and Semester IV.,27.5;20.5
+15,hard,Compare the total credits of Semester VII and Semester VIII.,18;16
+16,hard,Which workshop is mandatory after the fifth semester and how long is it?,week;entrepreneur
+17,hard,Name the two members of the Committee for Model Curriculum.,Moona;Desai
+18,hard,In which semester is Machine Learning taught and how many credits does it carry?,IV;3
+19,hard,How often must industrial visits and expert lectures be arranged?,semester
+20,hard,What is the mid semester test rule used for internal assessment?,two;three
+21,unanswerable,What is the hostel fee?,
+22,unanswerable,What is the annual tuition fee?,
+23,unanswerable,What is the average placement salary?,
+24,unanswerable,What is the admission cut-off rank?,
+25,unanswerable,How many seats are available in the programme?,

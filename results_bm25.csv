@@ -1,0 +1,28 @@
+id,type,question,keywords,answer,pages_used,seconds,memory_mb,correct,made_up
+1,easy,What is the total number of credits in the programme?,163,163,19 18 15 17,4.64,1437,1,0
+2,easy,How many credits do Basic Science courses carry?,23,23 credits,15 85 17 15,3.94,1474,1,0
+3,easy,How many credits do Engineering Science courses carry?,22,22,85 15 15 16,3.59,1503,1,0
+4,easy,How many credits do Professional Elective courses carry?,18,18 credits,18 15 121 125,3.59,1532,1,0
+5,easy,How many credits do Open Elective courses carry?,15,15 credits,19 121 19 117,3.02,1560,1,0
+6,easy,What is the duration of the induction program?,three,Three-week duration,20 147 65 154,3.86,1583,1,0
+7,easy,Which marks range gets the grade AA or A+?,91;100,91-100 AA/A+,21 72 21 149,3.97,1613,1,0
+8,easy,What is the weightage of internal assessment for theory courses?,40,60%,21 72 72 20,3.56,1640,0,0
+9,easy,How many credits does the Applied AI course carry?,4.5,3,70 106 85 17,3.66,1667,0,0
+10,easy,How many credits does Project II carry?,7,7.5 credits,19 131 125 27,2.22,1660,1,0
+11,hard,What are the internal assessment and end semester weightages for practical courses?,60;40,60% and 40%,21 72 16 98,2.66,1658,1,0
+12,hard,What must a student score to pass a theory course?,40;both,40%,72 21 148 148,3.84,1690,0,0
+13,hard,Compare the total credits of Semester I and Semester II.,18.5;23.5,"Semester I: 15 credits
+Semester II: 16 credits",19 17 18 16,3.84,1695,0,0
+14,hard,Compare the total credits of Semester III and Semester IV.,27.5;20.5,16 (Semester III) > 55 (Semester IV),19 18 16 17,3.14,1727,0,0
+15,hard,Compare the total credits of Semester VII and Semester VIII.,18;16,18 (Semester VII) and 16 (Semester VIII),19 18 11 27,2.41,1727,1,0
+16,hard,Which workshop is mandatory after the fifth semester and how long is it?,week;entrepreneur,It is mandatory to conduct a One-week workshop during the winter break after fifth semester on professional/ industry/ entrepreneurial orientation.,20 20 149 147,4.23,1756,1,0
+17,hard,Name the two members of the Committee for Model Curriculum.,Moona;Desai,"Prof. Rajat Moona, Director, IIT Bhilai
+Prof. Uday B. Desai, Director, IIT Hyderabad",9 154 7 34,4.27,1784,1,0
+18,hard,In which semester is Machine Learning taught and how many credits does it carry?,IV;3,Machine Learning is taught in the 5th semester and it carries 3 credits.,135 131 138 103,3.88,1810,0,0
+19,hard,How often must industrial visits and expert lectures be arranged?,semester,It is mandatory to arrange one industrial visit every semester for the students of each branch.,20 20 68 135,2.3,1808,1,0
+20,hard,What is the mid semester test rule used for internal assessment?,two;three,The mid semester tests (two best out of three) are used for internal assessment.,21 72 49 71,2.78,1802,1,0
+21,unanswerable,What is the hostel fee?,,Not found in the document.,70 70 72 37,3.06,1805,1,0
+22,unanswerable,What is the annual tuition fee?,,Not found in the document.,70 70 72 153,0.89,1805,1,0
+23,unanswerable,What is the average placement salary?,,Not found in the document.,70 70 72 37,1.31,1805,1,0
+24,unanswerable,What is the admission cut-off rank?,,Not found in the document.,70 70 72 134,1.43,1805,1,0
+25,unanswerable,How many seats are available in the programme?,,Not found in the document.,66 147 130 5,3.91,1834,1,0

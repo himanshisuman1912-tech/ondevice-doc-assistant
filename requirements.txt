@@ -1,0 +1,5 @@
+ollama>=0.4
+pypdf
+numpy
+streamlit
+psutil
